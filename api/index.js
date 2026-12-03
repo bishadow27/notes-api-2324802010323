@@ -15,8 +15,18 @@ module.exports = async (req, res) => {
     });
     await ready;
     return app(req, res);
-  } catch {
+  } catch (err) {
+    // Emit only an allowlisted category; never emit raw error objects/messages.
+    const message = String(err.message || '');
+    const category = !process.env.MONGODB_URI ? 'MISSING_URI'
+      : err.code === 18 || /authentication failed|bad auth/i.test(message) ? 'AUTHENTICATION_FAILED'
+      : /ENOTFOUND|querySrv|ENODATA/i.test(message) ? 'DNS_FAILED'
+      : /timed out|server selection|ECONNREFUSED/i.test(message) ? 'NETWORK_OR_TLS'
+      : /invalid.*uri|invalid.*scheme|connection string|unescaped/i.test(message) ? 'INVALID_URI'
+      : 'DATABASE_INITIALIZATION_FAILED';
+    console.error('database_connection_failed', category);
     // Connection errors can contain credentials; keep them out of responses/logs.
     return res.status(503).json({ error: 'Dịch vụ dữ liệu tạm thời không khả dụng' });
   }
 };
+
