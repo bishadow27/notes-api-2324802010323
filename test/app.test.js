@@ -5,7 +5,7 @@ const app = require('../src/app');
 
 test('GET / returns server information', async () => {
   const res = await request(app).get('/');
-  assert.equal(res.status, 201); // Intentional CI failure for Lab 5; corrected in next commit.
+  assert.equal(res.status, 200);
   assert.ok(res.body.message);
 });
 
